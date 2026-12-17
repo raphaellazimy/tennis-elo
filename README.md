@@ -33,3 +33,15 @@ The data is not part of this repository, and the MIT license covers the code onl
 - Matches are sorted by tournament start date, then by round, so that a rating
   computed before a match never uses results from later rounds.
 - A missing surface is recorded as `Unknown`.
+
+## Classic Elo
+
+```bash
+python scripts/run_elo.py   # replays 2000-2025 and prints log-loss / accuracy for K=16, 32, 64
+```
+
+Every player starts at 1500. Before each match the model predicts the winner's
+probability `1 / (1 + 10^((r_loser - r_winner) / 400))`, then moves both ratings by
+`K * (1 - p)`. Predictions are computed before the result is applied, so nothing leaks
+from the future. First results (matches from 2002, K=32): log-loss 0.611, accuracy 66.1%
+(a coin flip gives 0.693 and 50%). Ratings of retired players stay frozen at their last value.
