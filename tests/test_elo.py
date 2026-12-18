@@ -1,7 +1,14 @@
 import pandas as pd
 import pytest
 
-from tennis_elo.elo import EloRatings, evaluate, expected_score, run_elo
+from tennis_elo.elo import (
+    EloRatings,
+    SurfaceElo,
+    evaluate,
+    expected_score,
+    run_elo,
+    run_surface_elo,
+)
 
 
 def test_equal_ratings_give_fifty_percent():
@@ -72,3 +79,38 @@ def test_evaluate_counts_hits():
     scores = evaluate(pd.Series([0.8, 0.8, 0.3, 0.9]))
     assert scores["accuracy"] == pytest.approx(0.75)
     assert scores["matches"] == 4
+
+
+def test_surface_weight_zero_is_classic_elo():
+    matches = pd.DataFrame(
+        {"winner_id": [1, 2, 1], "loser_id": [2, 3, 3], "surface": ["Clay", "Grass", "Hard"]}
+    )
+    classic, _ = run_elo(matches)
+    blended, _ = run_surface_elo(matches, surface_weight=0.0)
+    assert blended["p_winner"].tolist() == pytest.approx(classic["p_winner"].tolist())
+
+
+def test_surface_specialist_is_favoured_on_their_surface_only():
+    elo = SurfaceElo(k=32, surface_weight=1.0)
+    elo.update("a", "b", "Clay")
+    assert elo.win_probability("a", "b", "Clay") > 0.5
+    assert elo.win_probability("a", "b", "Grass") == pytest.approx(0.5)
+
+
+def test_surface_rating_blends_overall_and_surface():
+    elo = SurfaceElo(surface_weight=0.25)
+    elo.overall.ratings["a"] = 1600.0
+    elo.surfaces["Clay"].ratings["a"] = 1800.0
+    assert elo.rating("a", "Clay") == pytest.approx(1650)
+
+
+def test_unknown_surface_uses_and_updates_overall_only():
+    elo = SurfaceElo()
+    elo.update("a", "b", "Unknown")
+    assert elo.rating("a", "Unknown") == elo.overall.ratings["a"] > 1500
+    assert "Unknown" not in elo.surfaces
+
+
+def test_surface_weight_must_be_between_0_and_1():
+    with pytest.raises(ValueError):
+        SurfaceElo(surface_weight=1.5)

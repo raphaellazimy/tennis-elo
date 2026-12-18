@@ -1,4 +1,4 @@
-"""Classic Elo ratings: one rating per player, updated after every match."""
+"""Elo ratings, overall and per surface, updated after every match."""
 
 import math
 from collections import defaultdict
@@ -72,3 +72,62 @@ def evaluate(p_winner: pd.Series) -> dict:
     log_loss = float(-p.map(math.log).mean())
     accuracy = float(((p_winner > 0.5) + 0.5 * (p_winner == 0.5)).mean())
     return {"log_loss": log_loss, "accuracy": accuracy, "matches": int(len(p))}
+
+
+# Matches with this surface have no surface information to learn from.
+UNKNOWN_SURFACE = "Unknown"
+
+
+class SurfaceElo:
+    """One overall rating per player, plus one rating per player and per surface.
+
+    A prediction blends the two:
+        rating = (1 - surface_weight) * overall + surface_weight * surface
+    surface_weight=0 is classic Elo, surface_weight=1 ignores other surfaces.
+    """
+
+    def __init__(self, k: float = DEFAULT_K, surface_weight: float = 0.5):
+        if not 0.0 <= surface_weight <= 1.0:
+            raise ValueError("surface_weight must be between 0 and 1")
+        self.surface_weight = surface_weight
+        self.overall = EloRatings(k=k)
+        self.surfaces = defaultdict(lambda: EloRatings(k=k))
+
+    def rating(self, player, surface: str) -> float:
+        """Blended rating of a player on a surface."""
+        overall = self.overall.ratings[player]
+        if surface == UNKNOWN_SURFACE:
+            return overall
+        on_surface = self.surfaces[surface].ratings[player]
+        return (1 - self.surface_weight) * overall + self.surface_weight * on_surface
+
+    def win_probability(self, player_a, player_b, surface: str) -> float:
+        """Probability that player_a beats player_b on this surface."""
+        return expected_score(self.rating(player_a, surface), self.rating(player_b, surface))
+
+    def update(self, winner, loser, surface: str) -> float:
+        """Record a result and return the winner's pre-match win probability.
+
+        The overall and the surface ratings are each updated from their own
+        expectation, as two independent Elo systems.
+        """
+        p_winner = self.win_probability(winner, loser, surface)
+        self.overall.update(winner, loser)
+        if surface != UNKNOWN_SURFACE:
+            self.surfaces[surface].update(winner, loser)
+        return p_winner
+
+
+def run_surface_elo(
+    matches: pd.DataFrame, k: float = DEFAULT_K, surface_weight: float = 0.5
+) -> tuple[pd.DataFrame, SurfaceElo]:
+    """Same as run_elo, but predictions also use the surface of each match.
+
+    Returns a copy of the matches with a p_winner column computed before
+    each result is applied.
+    """
+    elo = SurfaceElo(k=k, surface_weight=surface_weight)
+    columns = zip(matches["winner_id"], matches["loser_id"], matches["surface"])
+    result = matches.copy()
+    result["p_winner"] = [elo.update(w, l, surface) for w, l, surface in columns]
+    return result, elo
