@@ -45,3 +45,32 @@ probability `1 / (1 + 10^((r_loser - r_winner) / 400))`, then moves both ratings
 `K * (1 - p)`. Predictions are computed before the result is applied, so nothing leaks
 from the future. First results (matches from 2002, K=32): log-loss 0.611, accuracy 66.1%
 (a coin flip gives 0.693 and 50%). Ratings of retired players stay frozen at their last value.
+
+## Surface Elo and tuning
+
+```bash
+python scripts/tune_elo.py   # grid search on 2002-2018, test on 2019-2025
+```
+
+Each player also gets one rating per surface. A prediction blends the two:
+`(1 - w) * overall + w * surface`, where `w` is the surface weight.
+
+`K` and `w` are chosen on 2002-2018 by log-loss, then judged on 2019-2025, which played
+no part in the choice. Each model uses its own best `K`:
+
+| Test 2019-2025 (18,713 matches) | K | w | Log-loss | Accuracy |
+|---|---|---|---|---|
+| Classic Elo | 24 | 0 | 0.628 | 63.7% |
+| Surface Elo | 40 | 0.5 | 0.625 | 64.3% |
+
+Log-loss by surface:
+
+| Surface | Classic | Surface Elo |
+|---|---|---|
+| Hard | 0.622 | 0.621 |
+| Clay | 0.646 | 0.637 |
+| Grass | 0.612 | 0.609 |
+
+The gain is small overall and comes mostly from clay. Both models do worse on 2019-2025
+than on the tuning years (about 0.598 for surface Elo), so recent matches look harder to
+predict; this project has not investigated why.
