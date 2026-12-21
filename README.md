@@ -74,3 +74,27 @@ Log-loss by surface:
 The gain is small overall and comes mostly from clay. Both models do worse on 2019-2025
 than on the tuning years (about 0.598 for surface Elo), so recent matches look harder to
 predict; this project has not investigated why.
+
+## Baseline: logistic regression
+
+```bash
+python scripts/compare_models.py   # fit on 2002-2018, compare the three models on 2019-2025
+```
+
+The baseline ignores match history and only reads three differences between the players,
+all known before the match: official ranking (log scale), ranking points (log scale) and
+age. It has no intercept, so swapping the two players gives exactly `1 - p`.
+
+| Test 2019-2025 (18,713 matches) | Log-loss | Accuracy | Calibration error |
+|---|---|---|---|
+| Logistic regression | 0.628 | 64.1% | 2.2% |
+| Classic Elo | 0.628 | 63.7% | 3.1% |
+| Surface Elo | 0.625 | 64.3% | 3.1% |
+
+The calibration error is the average gap between the favourite's predicted probability and
+how often the favourite really won, over five confidence bins. All three models are
+overconfident on this period: favourites win a bit less often than predicted.
+
+The baseline is about as good as classic Elo: the official ranking already summarises a
+lot of recent results. Surface Elo is ahead, but only slightly (0.003 in log-loss), and no
+significance test has been run on that gap.
