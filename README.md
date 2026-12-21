@@ -98,3 +98,16 @@ overconfident on this period: favourites win a bit less often than predicted.
 The baseline is about as good as classic Elo: the official ranking already summarises a
 lot of recent results. Surface Elo is ahead, but only slightly (0.003 in log-loss), and no
 significance test has been run on that gap.
+
+## Analysis notebook
+
+[notebooks/analysis.ipynb](notebooks/analysis.ipynb) shows the ratings of six top players over
+time, calibration curves, log-loss by season and by surface, and the biggest upsets.
+
+```bash
+pip install -e ".[notebook]"
+jupyter notebook notebooks/analysis.ipynb
+```
+
+One finding: surface Elo's log-loss rises from 2016 on, before the test period starts, so the
+weaker test score is not only an effect of tuning on past seasons. The cause is not known yet.
