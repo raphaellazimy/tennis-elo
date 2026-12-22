@@ -111,3 +111,19 @@ jupyter notebook notebooks/analysis.ipynb
 
 One finding: surface Elo's log-loss rises from 2016 on, before the test period starts, so the
 weaker test score is not only an effect of tuning on past seasons. The cause is not known yet.
+
+## Dashboard
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+Three tabs, once the data is downloaded and cleaned:
+
+- **Rankings**: best active players, overall or on one surface.
+- **Match predictor**: pick two players and a surface to get the surface Elo win
+  probability and their head-to-head record.
+- **Rating history**: classic Elo of the chosen players over time.
+
+The logic lives in [dashboard.py](src/tennis_elo/dashboard.py) and is tested without Streamlit;
+[the app](app/streamlit_app.py) only displays it.

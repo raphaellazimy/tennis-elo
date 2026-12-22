@@ -9,7 +9,7 @@ description = "Elo ratings for professional tennis, built on ATP match data."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = ["pandas>=2.0", "scikit-learn>=1.4"]
+dependencies = ["pandas>=2.0", "scikit-learn>=1.4", "streamlit>=1.40"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
