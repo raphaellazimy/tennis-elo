@@ -2,7 +2,21 @@
 
 Elo ratings for professional men's tennis, built on ATP match data.
 
-**Status:** work in progress.
+[![CI](https://github.com/raphaellazimy/tennis-elo/actions/workflows/ci.yml/badge.svg)](https://github.com/raphaellazimy/tennis-elo/actions/workflows/ci.yml)
+
+How well can match history alone predict the winner of an ATP match? This project replays
+77,428 matches (2000-2025), rates players with Elo, overall and per surface, and compares
+the predictions with a logistic regression on the official ranking.
+
+| Test 2019-2025 (18,713 matches) | Log-loss | Accuracy |
+|---|---|---|
+| Coin flip | 0.693 | 50.0% |
+| Logistic regression (ranking, points, age) | 0.628 | 64.1% |
+| Classic Elo | 0.628 | 63.7% |
+| Surface Elo | 0.625 | 64.3% |
+
+Surface Elo comes first, but by a small margin. An interactive [dashboard](#dashboard)
+shows the rankings, predicts a match and plots rating histories.
 
 ## Setup
 
@@ -118,7 +132,7 @@ weaker test score is not only an effect of tuning on past seasons. The cause is 
 streamlit run app/streamlit_app.py
 ```
 
-Three tabs, once the data is downloaded and cleaned:
+On the first start, the app downloads and cleans the data by itself. It has three tabs:
 
 - **Rankings**: best active players, overall or on one surface.
 - **Match predictor**: pick two players and a surface to get the surface Elo win
@@ -127,3 +141,13 @@ Three tabs, once the data is downloaded and cleaned:
 
 The logic lives in [dashboard.py](src/tennis_elo/dashboard.py) and is tested without Streamlit;
 [the app](app/streamlit_app.py) only displays it.
+
+To host it on [Streamlit Community Cloud](https://share.streamlit.io), create an app from this
+repository with `app/streamlit_app.py` as the main file. `requirements.txt` installs the project.
+
+## Limits
+
+- Only the tournament start date is known, so matches are ordered by date, then by round.
+- Ratings use results only: no injuries, scores, or time away from the tour.
+- No significance test has been run on the gap between the models.
+- The data stops at the end of the 2025 season.
