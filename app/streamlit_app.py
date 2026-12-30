@@ -11,8 +11,10 @@ import streamlit as st
 
 from tennis_elo.analysis import ELO_SETTINGS, rating_history
 from tennis_elo.dashboard import build_ratings, head_to_head, leaderboard
+from tennis_elo.prepare import prepare_matches
 
-DEFAULT_PATH = Path(__file__).resolve().parent.parent / "data" / "processed" / "matches.csv"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DEFAULT_PATH = DATA_DIR / "processed" / "matches.csv"
 # The environment variable lets the tests use a tiny file instead.
 MATCHES_PATH = Path(os.environ.get("TENNIS_ELO_MATCHES", DEFAULT_PATH))
 SURFACES = ["Hard", "Clay", "Grass"]
@@ -40,6 +42,15 @@ def load_history(path: Path, names: tuple[str, ...]) -> pd.DataFrame:
 
 st.set_page_config(page_title="Tennis Elo", page_icon="🎾")
 st.title("Tennis Elo ratings")
+
+# A freshly deployed app has no data (it is not in the repository): fetch it once.
+if not MATCHES_PATH.exists() and MATCHES_PATH == DEFAULT_PATH:
+    with st.spinner("First start: downloading the match data..."):
+        try:
+            prepare_matches(DATA_DIR)
+        except OSError as error:  # network or disk problem
+            st.error(f"Could not prepare the data: {error}")
+            st.stop()
 
 if not MATCHES_PATH.exists():
     st.error("No data yet. Run `python scripts/download_data.py` then `python scripts/clean_data.py`.")
