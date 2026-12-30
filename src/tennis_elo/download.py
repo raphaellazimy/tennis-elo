@@ -8,6 +8,8 @@ The URL points to one fixed commit: everyone gets exactly the same files.
 import urllib.request
 from pathlib import Path
 
+from tennis_elo.files import atomic_write
+
 ARCHIVE_COMMIT = "83733587353df8a41f2fd4f516147d5aa83f5a8d"
 BASE_URL = (
     "https://raw.githubusercontent.com/Aneeshers/tennis-sackmann-archive/"
@@ -44,10 +46,8 @@ def download_matches(
         path = data_dir / match_filename(year)
         if not path.exists():
             content = fetcher(f"{BASE_URL}/{match_filename(year)}")
-            # Write to a temporary file first: an interrupted run must not
-            # leave a half-written CSV that would be skipped next time.
-            partial = path.with_suffix(".part")
-            partial.write_bytes(content)
-            partial.replace(path)
+            # An interrupted run must not leave a half-written CSV that would
+            # be skipped next time.
+            atomic_write(path, content)
         paths.append(path)
     return paths

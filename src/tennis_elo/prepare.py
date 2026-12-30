@@ -6,6 +6,7 @@ import pandas as pd
 
 from tennis_elo.clean import clean_matches, load_raw
 from tennis_elo.download import download_matches, fetch
+from tennis_elo.files import atomic_write
 
 
 def prepare_matches(data_dir: Path, fetcher=fetch) -> tuple[pd.DataFrame, Path]:
@@ -21,7 +22,5 @@ def prepare_matches(data_dir: Path, fetcher=fetch) -> tuple[pd.DataFrame, Path]:
     output = data_dir / "processed" / "matches.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     # Same reason as for the downloads: never leave a half-written file.
-    partial = output.with_suffix(".part")
-    matches.to_csv(partial, index=False)
-    partial.replace(output)
+    atomic_write(output, matches.to_csv(index=False).encode("utf-8"))
     return matches, output
