@@ -18,6 +18,8 @@ the predictions with a logistic regression on the official ranking.
 Surface Elo comes first, but by a small margin. An interactive [dashboard](#dashboard)
 shows the rankings, predicts a match and plots rating histories.
 
+**[Try the live dashboard](https://tennis-elo-rxp4f34pvdfkqpwmhabbpu.streamlit.app)**
+
 ## Setup
 
 ```bash
